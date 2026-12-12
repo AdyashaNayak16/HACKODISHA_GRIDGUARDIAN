@@ -1,0 +1,40 @@
+{
+  "description": "Worked verification example (Members 1 & 2) distinguishing measured vs simulated later readings",
+  "meter_id": "MT_156",
+  "unit": "kW",
+  "timezone": "Europe/Lisbon",
+  "anomaly_timestamp": "2014-10-15T14:30:00+01:00",
+  "actual_at_anomaly_kw": 148.5,
+  "expected_baseline_kw": 92.0,
+  "approved_recommendation": {
+    "recommendation_id": "rec_a1b2c3d4",
+    "target_reduction_kw": 36.73
+  },
+  "target_post_action_kw": 111.77,
+  "verification_window": {
+    "start": "2014-10-15T14:45:00+01:00",
+    "end": "2014-10-15T15:15:00+01:00",
+    "interval_minutes": 15
+  },
+  "later_readings": [
+    {
+      "timestamp": "2014-10-15T14:45:00+01:00",
+      "consumption_kw": 102.0,
+      "is_simulated": true
+    },
+    {
+      "timestamp": "2014-10-15T15:00:00+01:00",
+      "consumption_kw": 95.2,
+      "is_simulated": true
+    },
+    {
+      "timestamp": "2014-10-15T15:15:00+01:00",
+      "consumption_kw": 92.0,
+      "is_simulated": true
+    }
+  ],
+  "comparison_rule": "RESOLVED when mean(later_readings) <= target_post_action_kw * 1.05",
+  "observed_avg_kw": 96.4,
+  "expected_verdict": "RESOLVED",
+  "contains_simulated_readings": true
+}

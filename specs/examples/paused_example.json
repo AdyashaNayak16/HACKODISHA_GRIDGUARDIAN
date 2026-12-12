@@ -1,0 +1,40 @@
+{
+  "run_id": "run_demo_001",
+  "status": "PAUSED_FOR_APPROVAL",
+  "meter_id": "MT_156",
+  "unit": "kW",
+  "timezone": "Europe/Lisbon",
+  "monitoring_result": {
+    "timestamp": "2014-10-15T14:30:00+01:00",
+    "actual_consumption_kw": 148.5,
+    "expected_consumption_kw": 92.0,
+    "deviation_kw": 56.5,
+    "deviation_pct": 61.41,
+    "anomaly_score": -0.18,
+    "is_anomaly": true,
+    "severity": "critical"
+  },
+  "evidence_refs": [
+    {
+      "evidence_id": "ev_reading_MT_156_2014-10-15T14:30:00+01:00",
+      "source": "meter_reading",
+      "value": 148.5
+    },
+    {
+      "evidence_id": "ev_baseline_MT_156_2014-10-15T14:30:00+01:00",
+      "source": "forecast_baseline",
+      "value": 92.0
+    }
+  ],
+  "recommendations": [
+    {
+      "recommendation_id": "rec_a1b2c3d4",
+      "title": "Temporarily shed non-critical HVAC/aux load on MT_156",
+      "action_type": "load_shedding",
+      "target_reduction_kw": 36.73,
+      "risk_level": "low",
+      "requires_approval": true
+    }
+  ],
+  "approval_status": "PENDING"
+}

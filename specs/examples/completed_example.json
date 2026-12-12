@@ -1,0 +1,22 @@
+{
+  "run_id": "run_demo_001",
+  "status": "COMPLETED",
+  "meter_id": "MT_156",
+  "approval_status": "APPROVED",
+  "approval_decision": {
+    "decision": "APPROVED",
+    "approved_recommendation_id": "rec_a1b2c3d4",
+    "operator_id": "ops_lead_1"
+  },
+  "verification_result": {
+    "verification_window_start": "2014-10-15T14:45:00+01:00",
+    "verification_window_end": "2014-10-15T15:15:00+01:00",
+    "comparison_rule": "RESOLVED when mean(later_readings) <= target_post_action_kw * 1.05",
+    "baseline_expected_kw": 92.0,
+    "target_post_action_kw": 111.77,
+    "observed_avg_kw": 96.4,
+    "reduction_achieved_kw": 52.1,
+    "verdict": "RESOLVED",
+    "contains_simulated_readings": true
+  }
+}
