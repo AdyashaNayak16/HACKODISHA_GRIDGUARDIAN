@@ -1,0 +1,28 @@
+{
+  "component": "Member 2 - Agentic AI (LangGraph)",
+  "entry_points": {
+    "start_analysis_run": {
+      "signature": "start_analysis_run(ml_input: dict, run_id: str | None = None, max_retries: int = 1) -> dict",
+      "description": "Starts a new GridGuardian LangGraph run from ML model output. Pauses at human_approval if anomaly is detected."
+    },
+    "resume_analysis_run": {
+      "signature": "resume_analysis_run(run_id: str, approval_decision: dict, later_readings: list[dict] | None = None) -> dict",
+      "description": "Resumes a paused run once with operator APPROVED/REJECTED decision and runs verification."
+    },
+    "get_run_state": {
+      "signature": "get_run_state(run_id: str) -> dict",
+      "description": "Reads current checkpointed state for a given run_id."
+    }
+  },
+  "statuses": [
+    "RUNNING",
+    "PAUSED_FOR_APPROVAL",
+    "COMPLETED",
+    "FAILED"
+  ],
+  "checkpoint_and_retry": {
+    "checkpointer": "LangGraph MemorySaver keyed by thread_id=run_id (swap to SqliteSaver for persistent DB)",
+    "single_resume_guard": "Rejects resume_analysis_run with InvalidResumeError if run is already completed or not paused.",
+    "retry_policy": "Retries transient node failures up to max_retries (default 1) before returning status=FAILED."
+  }
+}
