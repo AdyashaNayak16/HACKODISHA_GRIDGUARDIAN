@@ -1,0 +1,16 @@
+{
+  "normal": {
+    "timestamp": "2014-03-11 12:00:00",
+    "actual_kw": 125.9,
+    "expected_kw": 117.0,
+    "anomaly_score": 8.9,
+    "is_anomaly": false
+  },
+  "anomalous": {
+    "timestamp": "2014-03-11 12:00:00",
+    "actual_kw": 10.0,
+    "expected_kw": 117.0,
+    "anomaly_score": 107.0,
+    "is_anomaly": true
+  }
+}
