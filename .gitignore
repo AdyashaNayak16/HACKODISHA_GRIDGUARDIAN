@@ -7,3 +7,6 @@ __pycache__/
 .pytest_cache/
 *.db
 *.pyc
+.neon
+node_modules/
+.env.local

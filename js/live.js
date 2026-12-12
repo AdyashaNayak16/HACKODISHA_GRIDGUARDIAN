@@ -29,16 +29,22 @@ function why(e){
   e.status==="timeout"?"The request timed out. Press Run again to retry with the same request key.":
   "Cannot reach the backend at "+(API.base||location.origin)+". Is FastAPI running?"}
 
+function lockInputs(locked){
+ for(const id of ["ds","iv","key","con","run","inj"]) $("#"+id).disabled=locked;
+}
+
 async function connect(){
+ if(L.busy||L.save||S.busy)return;
  L.key=$("#key").value.trim();$("#err").textContent="";
  if(!L.key){$("#err").textContent="Enter the operator key first.";return}
- $("#status").textContent="Connecting…";
+ L.busy=true;lockInputs(true);$("#status").textContent="Connecting…";
  try{
   L.ds=arr(await api("GET","/datasets"));
   const nm=x=>x==="mt156-v1"?"MT_156 (real model)":x==="campus-demo-v1"?"Campus (synthetic API demo)":x;
   $("#ds").innerHTML=L.ds.map(x=>`<option value="${esc(x.id)}">${esc(nm(x.id))}</option>`).join("")+`<option value="sample">Sample week (offline simulation)</option>`;
   setMode($("#ds").value);L.msg="Connected. "+L.ds.length+" datasets available.";liveRender()}
- catch(e){$("#err").textContent=why(e);$("#status").textContent=""}}
+ catch(e){$("#err").textContent=why(e);$("#status").textContent=""}
+ finally{L.busy=false;lockInputs(false);if(L.mode==="sample")$("#inj").disabled=S.inj}}
 
 function setMode(v){
  L.mode=v;L.res=L.rows=L.pend=null;L.msg="";$("#err").textContent="";
@@ -46,15 +52,15 @@ function setMode(v){
  const sm=v==="sample",d=L.ds.find(x=>x.id===v);
  $("#inj").hidden=$("#vw").hidden=!sm;$("#iv").hidden=sm;$(".leg").innerHTML=sm?LEG0:LEG1;
  if(d){const lo=d.first_analysis_interval,hi=d.last_analysis_interval;
-  $("#iv").min=lo??0;if(hi!=null)$("#iv").max=hi;else $("#iv").removeAttribute("max");
+  $("#iv").min=lo??0;if(hi!=null)$("#iv").max=hi;else $("#iv").max=d.interval_count-1;
   $("#iv").value=v==="campus-demo-v1"?3:(lo??0)}
  sm?reset():liveRender()}
 
 async function liveRun(){
- if(L.busy)return;
+ if(L.busy||L.save)return;
  const id=$("#ds").value,iv=Number($("#iv").value);
  if(!L.key){$("#err").textContent="Enter the operator key and press Connect.";return}
- if(!Number.isInteger(iv)){$("#err").textContent="Interval must be a whole number.";return}
+ if(!$("#iv").value.trim()||!$("#iv").reportValidity()||!Number.isInteger(iv)){$("#err").textContent="Interval must be a whole number.";return}
  const sig=id+":"+iv;if(!L.pend||L.pend.sig!==sig)L.pend={sig,k:uuid()}; /* same key for retries, new key for a new run */
  L.busy=true;L.res=L.rows=null;$("#err").textContent="";L.msg="Running analysis…";liveRender();
  try{
@@ -67,7 +73,7 @@ async function liveRun(){
  L.busy=false;liveRender()}
 
 async function liveDecide(ch){
- if(L.save)return;L.save=true;$("#err").textContent="";liveRender();
+ if(L.save||L.busy||!L.res)return;L.save=true;$("#err").textContent="";liveRender();
  try{L.res={...L.res,...await api("PUT",`/analyses/${L.res.id}/decision`,{choice:ch})};L.msg="Decision saved."}
  catch(e){$("#err").textContent=why(e);
   if(e.status===409)try{L.res=await api("GET","/analyses/"+L.res.id)}catch{}}
@@ -94,16 +100,21 @@ function liveRender(){
    ch=`<p class="sub">24-hour forecast with historical actuals. The marker shows the one scored interval.</p><div id="chart"></div>`}}
  $("#main").innerHTML=ch;
  $("#alerts").innerHTML=!R?E("No analysis yet."):flag?`<div class="alert high"><span class="badge high">Flagged by server</span><div class="big">${sg(dev)} ${u}</div><div class="sub" style="margin:6px 0 0">Absolute score ${f1(sc)} ${u}. Threshold: absolute deviation ${th}. Observed ${f1(obs)} ${u} against ${f1(exp)} ${u} expected.</div></div>`:E(`Normal. The server did not flag this interval: the deviation of ${f1(Math.abs(dev))} ${u} is not ${th}.`);
- $("#report").innerHTML=!R?E("The report appears here after a run."):`<ul class="tl"><li><b>Diagnosis <span class="badge sim">Sample agent response</span></b><br>${dgt?esc(dgt):"No diagnosis in this report."}</li><li><b>Evidence interval</b><br>Interval ${esc(R.interval)}${m.timestamp?", "+esc(m.timestamp):""}</li><li><b>Model source</b><br>${esc(m.source||rp.model_source||m.model||"Not stated in the report")}</li></ul><p class="sub">An unusual meter reading can justify checking a schedule. Identifying a faulty device needs additional evidence.</p>`;
+ $("#report").innerHTML=!R?E("The report appears here after a run."):`<ul class="tl"><li><b>Diagnosis <span class="badge sim">Sample agent response</span></b><br>${dgt?esc(dgt):"No diagnosis in this report."}</li><li><b>Evidence interval</b><br>Interval ${esc(R.interval)}${m.timestamp?", "+esc(m.timestamp):""}</li><li><b>Model source</b><br>${esc(rp.provider||m.source||rp.model_source||m.model||"Not stated in the report")}</li></ul><p class="sub">An unusual meter reading can justify checking a schedule. Identifying a faulty device needs additional evidence.</p>`;
  $("#recs").innerHTML=!R?E("Run an analysis first."):!rec?E("This run has no recommendation, so there is nothing to approve."):
   `<div class="rec"><div>${esc(rt)}</div><div class="sub" style="margin:4px 0 0">Run ${esc(R.id)}</div><div class="row">`+(R.choice?`<span class="${R.choice=="approved"?"ok":"no"}">${R.choice=="approved"?"Approved":"Rejected"}${R.recorded_at?" at "+esc(R.recorded_at):""}</span>`:
   `<button class="btn go" ${L.save?"disabled":""} onclick="liveDecide('approved')">Approve</button><button class="btn" ${L.save?"disabled":""} onclick="liveDecide('rejected')">Reject</button>${L.save?"<span class=\"sub\">Saving…</span>":""}`)+`</div></div>`;
  $("#ver").innerHTML=(R?.choice?`<p>Decision saved: <b>${esc(R.choice)}</b>${R.recorded_at?" at "+esc(R.recorded_at):""}. This confirms operator intent only.</p>`:"")+E("Verification against later readings is pending (Member 2). No improvement has been measured.");
  $("#b-alerts").textContent=R&&flag?1:"";$("#b-actions").textContent=R&&rec&&!R.choice?1:"";
- $("#run").disabled=L.busy;$("#con").disabled=L.busy;
+ lockInputs(L.busy||L.save);
  $("#foot").textContent="Backend "+(API.base||location.origin)+". Operator key is kept in page memory only."}
 
 run=()=>L.mode==="sample"?_run():liveRun();
-render=()=>L.mode==="sample"?_render():liveRender();
+render=()=>{
+ if(L.mode!=="sample")return liveRender();
+ _render();
+ for(const id of ["ds","key","con"]) $("#"+id).disabled=S.busy||L.busy;
+ $("#foot").textContent="Offline simulation. Decisions stay in this browser.";
+};
 $("#con").onclick=connect;$("#key").addEventListener("keydown",e=>{if(e.key==="Enter")connect()});
 $("#ds").onchange=e=>setMode(e.target.value);
