@@ -1,0 +1,13 @@
+# GridGuardian Data Dictionary
+- Dataset: UCI ElectricityLoadDiagrams20112014, 370 meters (MT_001-MT_370), demo meter MT_156
+- Columns: timestamp (index), kw (average power over the 15-minute reading)
+- Unit: kW (kWh = kW / 4)
+- Timezone: Portugal local time
+- Sampling interval: 15 minutes, no gaps, no duplicate timestamps
+- Missing readings: zeros before a meter's first non-zero reading mean not yet active
+- DST fix: March skipped hour interpolated, October doubled hour halved
+- Known low-load period: 2012-08 to 2012-09 (MT_156), kept in data, excluded from training
+- Forecast horizon: 24 h (96 steps of 15 min)
+- Anomaly score: |actual - expected| in kW, threshold 44 kW
+- Verification: 4 h window, improved if mean actual is 5% or more below mean expected
+- Files: MT_156_clean.csv, sample_MT_156_week.csv, fixtures.json, verification_example.json
