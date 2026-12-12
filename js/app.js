@@ -76,7 +76,7 @@ function render(){
   $("#ver").insertAdjacentHTML("afterbegin",`<div class="leg"><span><i style="background:var(--amber)"></i>Expected</span><span><i style="background:var(--green)"></i>Observed</span><span class="badge sim">Simulated later readings</span></div>`);
   $("#ver").insertAdjacentHTML("beforeend",`<div class="verdict" ${v.ok?"":'style="border-color:var(--amber);background:rgba(255,182,39,.1)"'}><b class="${v.ok?"ok":""}">${v.ok?(R.sur?"Improved.":"Back in range."):"Not improved yet."}</b> Over the 4-hour window, mean load is ${Math.abs(v.gap).toFixed(1)}% ${v.gap<0?"below":"above"} expected. The rule is ${R.sur?"5% or more below":"within 5% of"} expected. These later readings are simulated, not measured.</div>`)}
  else $("#ver").innerHTML=`<div class="empty">${st==5?"No actions were approved, so there is nothing to verify.":"After you approve an action, the agents compare later readings with the forecast here."}</div>`;
- $("#foot").textContent=API.base?"Connected to "+API.base:"Showing the sample week from sample_MT_156_week.csv. Set API.base in the script to connect the backend."}
+ $("#foot").textContent=API.base?"Connected to "+API.base:"Showing the sample week from sample_MT_156_week.csv. Enter the operator key and press Connect to use the backend."}
 const PAGES=["overview","alerts","investigation","actions","verify"],go=p=>{location.hash=p};
 function route(){const h=location.hash.slice(1),p=PAGES.includes(h)?h:"overview";
  document.querySelectorAll(".page").forEach(e=>e.classList.toggle("on",e.id==="p-"+p));
