@@ -29,3 +29,11 @@ SQLite is the default for a local operator. Alembic creates analysis_runs and de
 For a shared deployment provision PostgreSQL and set DATABASE_URL (postgresql+psycopg) privately before migrations and startup. PostgreSQL deployment, production identity, durable worker execution, Member 2's graph and later-reading verification remain pending. Liveness and readiness are available under /health/live and /health/ready.
 
 Member 1's module resolves its joblib file against the working directory. The adapter invokes it in an isolated subprocess rooted at ML and uses the documented package versions. This avoids changing ML or the API server's working directory. The model loads per analysis; consider persistent workers if measured traffic warrants them.
+
+## Dashboard handoff
+
+FastAPI serves the team's unchanged index.html at /, with /css and /js assets. Live Server on localhost or 127.0.0.1 port 5500 may also call /api/v1 on port 8000. The dashboard defaults to the local sample until the operator connects. Live mode uses the versioned API.
+
+For Member 4: use GET /api/v1/datasets/mt156-v1/readings?offset=N&limit=96 for a page of historical readings. POST /api/v1/analyses with dataset_id, interval (absolute dataset offset), and an Idempotency-Key header. GET /api/v1/analyses/{id} for report.model.forecast and the anomaly score for the first target interval. This contract scores one selected interval and returns its 24-hour forecast. Match timestamps before charting. PUT /api/v1/analyses/{id}/decision with {"choice":"approved"} or {"choice":"rejected"} for the single persisted recommendation. Show success after the server confirms it. Keep injected readings and simulated verification labeled as demo data. For local testing accept X-Operator-Key from the operator at runtime; keep credentials out of JS source and persistent browser storage.
+
+For Member 2: share the graph branch or PR, importable entry point, a sample input/output, and the checkpoint/resume contract. The API currently labels its agent output as demo-fixture.

@@ -22,10 +22,11 @@ You need internet once for the Google Fonts. Everything else is local.
 | `js/hero.js` | The expanding-circle background on the opening page |
 | `js/main.js` | Starts the app |
 
-## Connect the real backend
-1. In `js/app.js`, set `API.base` to your backend, for example `"http://localhost:8000"`.
-2. Replace the sample logic in `run()` and `decide()` with `fetch` calls (`POST /datasets/{id}/analyses`, `GET /runs/{id}`, `GET /runs/{id}/result`, `POST /runs/{id}/approvals`).
-3. Ask the backend owner to allow these origins in CORS: `http://127.0.0.1:5500` and `http://localhost:5500`.
+## Connected dashboard
+
+Open http://127.0.0.1:8000/ after starting FastAPI (see backend/README.md). Paste the local operator key, then click Connect. Select MT_156 and interval 672 for a 96-point forecast, or Campus and interval 3 for a synthetic recommendation. Actions saves one approval or rejection per run. Agent responses are currently fixtures. Choose Sample week for a browser-only simulation.
+
+js/config.js selects the same origin for the hosted dashboard or port 8000 for local Live Server on port 5500. js/live.js reads /api/v1/datasets, POSTs /api/v1/analyses, fetches /api/v1/analyses/{id} and timestamp-aligned readings, and sends PUT /api/v1/analyses/{id}/decision. All requests use X-Operator-Key. Analysis creation also uses Idempotency-Key.
 
 ## Use different data
 Replace the numbers in `KW` in `js/data.js` (average kW every 15 minutes, first reading at 2013-03-04 00:00, Portugal local time). The forecast in `js/app.js` (`EXP`) is a placeholder until Member 3's model is connected.
