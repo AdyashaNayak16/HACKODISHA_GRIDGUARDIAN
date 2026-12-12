@@ -125,3 +125,9 @@ h1 em{font:italic 400 1.14em/1 "Instrument Serif",Georgia,serif;letter-spacing:-
 #cue{flex-direction:row;gap:10px;margin:0;padding:6px 0;color:var(--text);font:400 12px Sora,sans-serif;letter-spacing:.18em;text-transform:uppercase}
 #cue svg{width:16px;height:16px}
 @media(max-width:600px){.hf span{display:none}}
+
+[hidden]{display:none!important}
+input.btn{width:150px;min-width:0;color:inherit}input.btn[type=number]{width:96px}
+.err{color:var(--red);margin:0 0 12px;font-weight:500}.err:empty{display:none}
+#hero>.lede{z-index:2;margin:18px 0 0;max-width:46ch;color:var(--mute);font:300 clamp(15px,1.6vw,19px)/1.5 Sora,sans-serif}
+@media(max-width:600px){.top>.btn{flex:1 1 100%}input.btn,input.btn[type=number]{width:auto}}
