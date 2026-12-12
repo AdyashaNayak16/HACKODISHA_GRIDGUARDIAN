@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GridGuardian</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Sora:wght@300;400;600&family=Instrument+Serif:ital@1&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<section id="hero" aria-label="Welcome">
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="hb"><span class="logo"><i></i>GridGuardian</span></div>
+  <div class="bb">Built for<span class="bd">Hackodisha</span></div>
+  <h1><span>Intelligence for</span><em>the power grid</em></h1>
+  <div class="hf">
+    <button id="cue" aria-label="Swipe up to open the dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>Swipe up to open</button>
+    <span>Meter MT_156, UCI load diagrams</span>
+  </div>
+</section>
+
+<main id="dash">
+  <div class="top">
+    <div class="brand"><button class="btn" id="back" aria-label="Back to welcome screen">↑</button> GridGuardian</div>
+    <select class="btn" id="ds" aria-label="Dataset"><option>LOADING....</option></select>
+    <button class="btn warn" id="inj">Inject anomaly</button>
+    <button class="btn go" id="run">Run analysis</button>
+  </div>
+  <div class="shell">
+    <nav aria-label="Pages">
+      <a href="#overview">◎<span>Overview</span></a>
+      <a href="#alerts">△<span>Alerts</span><em id="b-alerts"></em></a>
+      <a href="#investigation">◇<span>Investigation</span></a>
+      <a href="#actions">✦<span>Actions</span><em id="b-actions"></em></a>
+      <a href="#verify">✓<span>Verify</span></a>
+    </nav>
+    <div class="wrap">
+      <section class="page" id="p-overview"><h2 class="ph">Overview</h2><p class="sub">Power use for meter MT_156 against what the forecast expected.</p>
+        <div class="steps" id="steps"></div><p class="status" id="status"></p><div class="kpis" id="kpi"></div>
+        <div class="card"><h3>Consumption and forecast</h3><p class="sub" id="meta"></p><select class="btn" id="vw" aria-label="Time range" style="margin-bottom:10px"></select>
+          <div class="leg"><span><i style="background:var(--cyan)"></i>Actual</span><span><i style="background:var(--amber)"></i>Forecast</span><span><i style="background:rgba(255,182,39,.35)"></i>Forecast ± 44 kW</span><span><i style="background:var(--red)"></i>Anomaly</span></div>
+          <div id="main"></div></div><footer id="foot"></footer></section>
+      <section class="page" id="p-alerts"><h2 class="ph">Alerts</h2><p class="sub">Severity shows how far load left the expected range.</p><div id="alerts"></div></section>
+      <section class="page" id="p-investigation"><h2 class="ph">Investigation</h2><p class="sub">What each agent found, in order.</p><div class="card"><div id="report"></div></div></section>
+      <section class="page" id="p-actions"><h2 class="ph">Actions</h2><p class="sub">Approve or reject each recommendation. The run continues after you decide.</p><div id="recs"></div></section>
+      <section class="page" id="p-verify"><h2 class="ph">Verify</h2><p class="sub">Expected load against later readings.</p><div class="card"><div id="ver"></div></div></section>
+    </div>
+  </div>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script src="js/hero.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
