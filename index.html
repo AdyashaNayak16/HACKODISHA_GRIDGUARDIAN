@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Sora:wght@300;400;600&family=Instrument+Serif:ital@1&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/workspace.css">
 </head>
 <body>
 <section id="hero" aria-label="Welcome">
@@ -17,17 +18,19 @@
   <p class="lede">Compare a meter reading with its forecast, investigate a deviation and decide whether to approve a recommendation.</p>
   <div class="hf">
     <button id="cue" aria-label="Open the dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>Open dashboard</button>
-    <span>Meter MT_156, UCI load diagrams</span>
+    <a class="btn" href="/account">My buildings</a>
   </div>
 </section>
 
 <main id="dash">
   <div class="top">
     <div class="brand"><button class="btn" id="back" aria-label="Back to welcome screen">↑</button> GridGuardian</div>
-    <input class="btn" id="key" type="password" autocomplete="off" placeholder="Operator key" aria-label="Operator key">
-    <button class="btn" id="con">Connect</button>
-    <select class="btn" id="ds" aria-label="Dataset"><option value="sample">Sample week (offline simulation)</option></select>
-    <input class="btn" id="iv" type="number" step="1" aria-label="Interval" placeholder="Interval" hidden>
+    <a class="btn" id="account-link" href="/account">My buildings</a>
+    <button class="btn" id="access-demo" aria-expanded="false" aria-controls="demo-auth">Demo access</button>
+    <div id="demo-auth" hidden><label class="field" id="legacy-key"><span>Demo operator key</span><input class="btn" id="key" type="password" autocomplete="off" placeholder="Key from your operator" aria-label="Operator key"></label>
+    <button class="btn" id="con">Connect</button></div>
+    <label class="field"><span>Data source</span><select class="btn" id="ds" aria-label="Dataset"><option value="sample">Sample week (offline simulation)</option></select></label>
+    <label class="field"><span>Reading interval</span><input class="btn" id="iv" type="number" step="1" aria-label="Interval" placeholder="Interval" hidden></label>
     <button class="btn warn" id="inj">Inject anomaly</button>
     <button class="btn go" id="run">Run analysis</button>
   </div>
@@ -40,15 +43,16 @@
       <a href="#verify">✓<span>Verify</span></a>
     </nav>
     <div class="wrap">
-      <section class="page" id="p-overview"><h2 class="ph">Overview</h2><p class="sub">Power use for meter MT_156 against what the forecast expected.</p>
-        <div class="steps" id="steps"></div><p class="status" id="status" role="status" aria-live="polite"></p><p class="err" id="err" role="alert"></p><div class="kpis" id="kpi"></div>
+      <p class="err" id="err" role="alert"></p>
+      <section class="page" id="p-overview"><h2 class="ph">Overview</h2><p class="sub">Compare observed usage with the forecast for the selected replay.</p>
+        <div class="steps" id="steps"></div><p class="status" id="status" role="status" aria-live="polite"></p><div id="hint"></div><div class="kpis" id="kpi"></div>
         <div class="card"><h3>Consumption and forecast</h3><p class="sub" id="meta"></p><select class="btn" id="vw" aria-label="Time range" style="margin-bottom:10px"></select>
           <div class="leg"><span><i style="background:var(--cyan)"></i>Actual</span><span><i style="background:var(--amber)"></i>Forecast</span><span><i style="background:rgba(255,182,39,.35)"></i>Forecast ± 44 kW</span><span><i style="background:var(--red)"></i>Anomaly</span></div>
           <div id="main"></div></div><footer id="foot"></footer></section>
-      <section class="page" id="p-alerts"><h2 class="ph">Alerts</h2><p class="sub">Severity shows how far load left the expected range.</p><div id="alerts"></div></section>
-      <section class="page" id="p-investigation"><h2 class="ph">Investigation</h2><p class="sub">What each agent found, in order.</p><div class="card"><div id="report"></div></div></section>
-      <section class="page" id="p-actions"><h2 class="ph">Actions</h2><p class="sub">Approve or reject each recommendation. The run continues after you decide.</p><div id="recs"></div></section>
-      <section class="page" id="p-verify"><h2 class="ph">Verify</h2><p class="sub">Expected load against later readings.</p><div class="card"><div id="ver"></div></div></section>
+      <section class="page" id="p-alerts"><h2 class="ph">Alerts</h2><p class="sub">See when usage fell outside the expected range and by how much.</p><div id="alerts"></div></section>
+      <section class="page" id="p-investigation"><h2 class="ph">Investigation</h2><p class="sub">Review the readings and evidence behind the diagnosis.</p><div class="card"><div id="report"></div></div></section>
+      <section class="page" id="p-actions"><h2 class="ph">Actions</h2><p class="sub">Review the proposed action and record your decision.</p><div id="recs"></div></section>
+      <section class="page" id="p-verify"><h2 class="ph">Verify</h2><p class="sub">Check the outcome of an approved action against later readings.</p><div class="card"><div id="ver"></div></div></section>
     </div>
   </div>
 </main>

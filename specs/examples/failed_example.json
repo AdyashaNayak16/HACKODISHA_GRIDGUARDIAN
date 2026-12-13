@@ -1,0 +1,6 @@
+{
+  "run_id": "run_demo_err",
+  "status": "FAILED",
+  "error": "ValueError: Missing 'ml_input' in graph state.",
+  "retry_count": 1
+}

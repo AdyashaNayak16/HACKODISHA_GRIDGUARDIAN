@@ -15,13 +15,13 @@ const EXP=(()=>{const k=i=>(i>=480?96:0)+i%96,m={};KW.forEach((v,i)=>(m[k(i)]=m[
 function build(){S.series=KW.map((v,i)=>{let a=v;if(S.inj&&i>=244&&i<=255)a=EXP[i]+80+(i%4)*6;
  return{i,ts:stamp(i),actual:+a.toFixed(1),forecast:+EXP[i].toFixed(1),lower:EXP[i]-TH,upper:EXP[i]+TH}})}
 function chart(el,data,ser,o){
- const W=680,H=250,L=44,R=10,T=10,B=24,all=[];
+ const W=Math.max(280, Math.min(680, el.clientWidth || 680)),H=250,L=44,R=10,T=10,B=24,all=[];
  data.forEach(d=>{ser.forEach(s=>all.push(d[s.k]));if(o.band)all.push(d.lower,d.upper)});
  const lo=Math.max(0,Math.floor(Math.min(...all)*.92)),hi=Math.ceil(Math.max(...all)*1.05),n=data.length;
  const x=i=>L+i*(W-L-R)/(n-1),y=v=>T+(1-(Math.max(lo,v)-lo)/(hi-lo))*(H-T-B);let g="";
  for(let t=0;t<=4;t++){const v=lo+(hi-lo)*t/4;g+=`<line class="gl" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`}
  g+=`<text class="ax" x="${L}" y="9">kW</text>`;
- for(let i=0;i<n;i+=o.step)g+=`<text class="ax" x="${x(i)}" y="${H-6}" text-anchor="${i?"middle":"start"}">${o.lab(data[i].i)}</text>`;
+ for(let i=0;i<n;i+=W<440 ? o.step*2 : o.step)g+=`<text class="ax" x="${x(i)}" y="${H-6}" text-anchor="${i?"middle":"start"}">${o.lab(data[i].i)}</text>`;
  if(o.band){const u=data.map((d,i)=>x(i)+","+y(d.upper)).join(" "),l=data.map((d,i)=>x(i)+","+y(d.lower)).reverse().join(" ");g+=`<polygon class="band" points="${u} ${l}"/>`}
  ser.forEach(s=>{g+=`<polyline class="ln ${s.d?"dash":""}" fill="none" style="stroke:${s.c}" points="${data.map((d,i)=>x(i)+","+y(d[s.k])).join(" ")}"/>`});
  if(o.dots)data.forEach((d,i)=>{if(o.dots.has(d.i))g+=`<circle class="dot" r="3.5" cx="${x(i)}" cy="${y(d.actual)}"/>`});
@@ -56,11 +56,11 @@ function render(){
  const R=S.res,st=S.stage,hasA=R&&R.anoms.length,V=S.view<0?S.series:S.series.slice(S.view*96,S.view*96+96);
  $("#steps").innerHTML=STEPS.map((n,i)=>{let c=i<S.stage?"done":i==S.stage?(S.paused?"wait":"act"):"";return`<span class="chip ${c}">${i<S.stage?"✓ ":""}${n}</span>`}).join("");
  $("#status").textContent=st<0?"Ready. Press Run analysis to start the agents.":st==5?(hasA?"Run complete.":"Run complete. Load stayed inside the expected range, so there is nothing to act on."):S.paused?"Paused. Waiting for your decision on the recommendations.":"Agents are working…";
- $("#meta").textContent=`Meter MT_156, UCI Electricity Load Diagrams. Average power in kW every 15 minutes, Portugal local time. The forecast is a placeholder until the model is connected.${S.inj?" An anomaly was injected for this demo.":""}`;
+ $("#meta").textContent=`Meter MT_156, UCI Electricity Load Diagrams. Average power in kW every 15 minutes, Portugal local time. This offline forecast uses the sample week.${S.inj?" An anomaly was injected for this demo.":""}`;
  $("#vw").value=S.view;$("#run").disabled=S.busy;$("#inj").disabled=S.busy||S.inj;
  chart($("#main"),V,[{k:"forecast",c:"var(--amber)",d:1},{k:"actual",c:"var(--cyan)"}],{band:1,dots:hasA?R.flag:null,label:"Actual and forecast power in kW",step:S.view<0?96:12,lab:S.view<0?dlab:hm});
  const sv=hasA&&R.sur?R.recs.reduce((t,r)=>t+r.save,0):0;
- $("#kpi").innerHTML=[["Peak load",Math.max(...V.map(x=>x.actual)).toFixed(0)+" kW","cyan"],["Average load",avg(V.map(x=>x.actual)).toFixed(0)+" kW","amber"],["Anomalies",R?R.anoms.length:"–",hasA?"red":""],["Possible saving",sv?sv+" kWh":"–","green"]].map(k=>`<div class="kpi ${k[2]}"><span>${k[0]}</span><b>${k[1]}</b></div>`).join("");
+ $("#kpi").innerHTML=[["Peak load",Math.max(...V.map(x=>x.actual)).toFixed(0)+" kW","cyan"],["Average load",avg(V.map(x=>x.actual)).toFixed(0)+" kW","amber"],["Anomaly windows",R?R.anoms.length:"–",hasA?"red":""],["Simulated saving",sv?sv+" kWh":"–","green"]].map(k=>`<div class="kpi ${k[2]}"><span>${k[0]}</span><b>${k[1]}</b></div>`).join("");
  $("#b-alerts").textContent=hasA?R.anoms.length:"";
  $("#b-actions").textContent=hasA&&st>=4&&st<5?R.recs.length-Object.keys(S.dec).length||"":"";
  $("#alerts").innerHTML=!R?`<div class="empty">No analysis yet.</div>`:!hasA?`<div class="empty">No anomalies found.</div>`:R.anoms.map(a=>`<div class="alert ${a.sev}"><span class="badge ${a.sev}">${a.sev} severity</span><div class="big">${a.dev>0?"+":"−"}${a.score.toFixed(0)} kW</div><div>${a.day}, ${a.from} to ${a.to}, ${a.n} readings outside the range</div><div class="sub" style="margin:6px 0 0">Anomaly score ${a.score.toFixed(1)} kW (threshold ${TH} kW). Peak ${a.peak} kW against ${a.exp} kW expected.</div></div>`).join("");
@@ -89,10 +89,15 @@ $("#inj").onclick=()=>{S.inj=true;reset()};
 $("#run").onclick=()=>{go("overview");run()};
 /* hero swipe */
 const hero=$("#hero");let y0=null;
-const open=()=>hero.classList.add("up"),close=()=>hero.classList.remove("up");
+const open=()=>{hero.classList.add("up");hero.inert=true;$("#dash").inert=false},
+ close=()=>{hero.classList.remove("up");hero.inert=false;$("#dash").inert=true};
+if(location.hash || location.search) open(); else close();
 hero.addEventListener("pointerdown",e=>y0=e.clientY);
 hero.addEventListener("pointerup",e=>{if(y0!==null&&y0-e.clientY>40)open();y0=null});
 hero.addEventListener("wheel",e=>{if(e.deltaY>10)open()},{passive:true});
 $("#cue").onclick=open;$("#back").onclick=close;
-$("#dash").addEventListener("wheel",e=>{if(e.deltaY<-40&&$("#dash").scrollTop==0)close()},{passive:true});
-addEventListener("keydown",e=>{if(!hero.classList.contains("up")&&["ArrowDown","Enter"," "].includes(e.key)){e.preventDefault();open()}});
+addEventListener("keydown",e=>{
+ if(!hero.inert && !e.target.closest("a,button,input") && ["ArrowDown","Enter"," "].includes(e.key)){
+  e.preventDefault();open();$("#back").focus();
+ }
+});
