@@ -1,5 +1,5 @@
-/* LIVE: FastAPI client, mode switching and saved decisions. The operator key lives in page memory only. */
-const L={mode:"sample",user:null,key:"",ds:[],res:null,rows:null,busy:false,save:false,pend:null,msg:""};
+/* LIVE: FastAPI client, account sessions, mode switching and saved decisions. */
+const L={mode:"sample",user:null,ds:[],res:null,rows:null,busy:false,save:false,pend:null,msg:""};
 API.base=GG_CONFIG.apiBase;
 const _run=run,_render=render,esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),
  norm=t=>String(t).replace("T"," ").slice(0,16),arr=x=>Array.isArray(x)?x:x?.rows||x?.readings||x?.items||x?.datasets||[],
@@ -12,7 +12,7 @@ async function api(m,p,b,h){
  const c=new AbortController(),t=setTimeout(()=>c.abort(),90000);
  try{
   const r=await fetch(API.base+GG_CONFIG.apiPath+p,{method:m,signal:c.signal,body:b?JSON.stringify(b):undefined,
-   headers:{...(L.key?{"X-Operator-Key":L.key}:{}),...(b?{"Content-Type":"application/json"}:{}),...h}});
+   headers:{...(b?{"Content-Type":"application/json"}:{}),...h}});
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw{status:r.status,detail:j.detail};
   return j}
@@ -21,7 +21,7 @@ async function api(m,p,b,h){
 
 function why(e){
  const d=typeof e.detail==="string"?e.detail:Array.isArray(e.detail)?e.detail.map(x=>x.msg).join("; "):"";
- return e.status===401?(L.user?"Your session expired. Sign in again from My buildings.":"Sign in from My buildings or use a valid demo operator key."):
+ return e.status===401?(L.user?"Your session expired. Sign in again from My buildings." :"Sign in from My buildings to access live data."):
   e.status===429?"Too many requests. Please wait one minute and try again.":
   e.status===503 && d?d:
   e.status===404?"Dataset or run not found. Check the dataset and run ID."+(d?" "+d:""):
@@ -32,21 +32,20 @@ function why(e){
   "Cannot reach the backend at "+(API.base||location.origin)+". Is FastAPI running?"}
 
 function lockInputs(locked){
- for(const id of ["ds","iv","key","con","run","inj"]) $("#"+id).disabled=locked;
+ for(const id of ["ds","iv","run","inj"]) $("#"+id).disabled=locked;
 }
 
 async function connect(){
  if(L.busy||L.save||S.busy)return;
- const oldKey=L.key;
- L.key=L.user?"":$("#key").value.trim();$("#err").textContent="";
- if(!L.key&&!L.user){$("#err").textContent="Open My buildings to sign in, or enter a demo operator key.";return}
+ $("#err").textContent="";
+ if(!L.user){$("#err").textContent="Open My buildings and sign in to access live data.";return}
  L.busy=true;lockInputs(true);$("#status").textContent="Connecting…";
  try{
   L.ds=arr(await api("GET","/datasets"));
   const nm=x=>x==="mt156-v1"?"MT_156 (real model)":x==="campus-demo-v1"?"Campus (synthetic API demo)":x;
   $("#ds").innerHTML=L.ds.map(x=>`<option value="${esc(x.id)}">${esc(x.source==="building"?x.meter:nm(x.id))}</option>`).join("")+`<option value="sample">Sample week (offline simulation)</option>`;
   setMode($("#ds").value);L.msg="Connected. "+L.ds.length+" datasets available.";liveRender()}
- catch(e){L.key=oldKey;$("#err").textContent=why(e);$("#status").textContent=""}
+ catch(e){$("#err").textContent=why(e);$("#status").textContent=""}
  finally{L.busy=false;lockInputs(false);if(L.mode==="sample")$("#inj").disabled=S.inj;else liveRender()}}
 
 function setMode(v){
@@ -64,7 +63,7 @@ function setMode(v){
 async function liveRun(){
  if(L.busy||L.save)return;
  const id=$("#ds").value,iv=Number($("#iv").value);
- if(!L.key&&!L.user){$("#err").textContent="Sign in from My buildings to analyze a meter.";return}
+ if(!L.user){$("#err").textContent="Sign in from My buildings to analyze a meter.";return}
  const site=L.ds.find(s=>s.id===id);
  if(site?.source==="building"&&site.interval_count<=site.first_analysis_interval){$("#err").textContent="Collecting baseline. Upload more readings in My buildings.";return}
  if(!$("#iv").value.trim()||!$("#iv").reportValidity()||!Number.isInteger(iv)){$("#err").textContent="Interval must be a whole number.";return}
@@ -298,21 +297,15 @@ function liveRender() {
   $("#b-actions").textContent = pending ? "1" : "";
   lockInputs(L.busy||L.save);
   if (site?.readings_needed_for_analysis) $("#run").disabled = true;
-  $("#foot").textContent = L.user ? "Signed in as "+L.user+" · Analyses are saved to your account." : "Shared demo workspace · Your operator key stays in page memory.";
+  $("#foot").textContent = L.user ? "Signed in as "+L.user+" · Analyses are saved to your account." : "Offline sample · Analysis stays in this browser.";
 }
 
 run=()=>L.mode==="sample"?_run():liveRun();
 render=()=>{
  if(L.mode!=="sample")return liveRender();
  _render();
- for(const id of ["ds","key","con"]) $("#"+id).disabled=S.busy||L.busy;
+ for(const id of ["ds"]) $("#"+id).disabled=S.busy||L.busy;
  $("#foot").textContent="Offline simulation. Decisions stay in this browser.";
-};
-$("#con").onclick=connect;$("#key").addEventListener("keydown",e=>{if(e.key==="Enter")connect()});
-$("#access-demo").onclick=()=>{
-  $("#demo-auth").hidden=!$("#demo-auth").hidden;
-  $("#access-demo").setAttribute("aria-expanded",String(!$("#demo-auth").hidden));
-  if(!$("#demo-auth").hidden) $("#key").focus();
 };
 $("#ds").onchange=e=>{
   setMode(e.target.value);
@@ -344,7 +337,6 @@ async function restoreAccount(){
  }
  if(!response.ok)throw Error("Could not load account");
  L.user=(await response.json()).username;
- $("#access-demo").hidden=$("#demo-auth").hidden=true;
  $("#account-link").textContent="My buildings";
  await connect();
  if(!L.ds.length)return;

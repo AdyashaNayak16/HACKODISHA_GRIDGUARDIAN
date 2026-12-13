@@ -27,8 +27,8 @@ Use `timestamp,kwh` for energy used during each 15-minute interval. Convert cumu
 
 - Sign in and choose MT_156 for a historical forecast. Try interval 672 for a normal reading or 105782 for a spike. The chart displays 96 points and marks the one scored reading.
 - Choose Campus at interval 3 to see a synthetic alert. Its verification uses simulated readings.
-- Open the dashboard signed out to explore the offline sample. Inject anomaly adds a simulated event. Decisions in that mode stay in the tab. Demo access accepts an optional shared operator key for the backend examples.
-- VS Code Live Server on port 5500 supports the offline sample and shared operator mode. Account actions use the FastAPI origin.
+- Open the dashboard signed out to explore the offline sample. Inject anomaly adds a simulated event. Decisions in that mode stay in the tab. Use My buildings to sign in before accessing live datasets or saved analyses.
+- VS Code Live Server on port 5500 supports the offline sample. Sign in through the FastAPI origin to use live datasets and account actions.
 
 ## Browser regression test
 
