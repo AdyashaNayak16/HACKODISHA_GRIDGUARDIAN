@@ -62,3 +62,47 @@ def test_member1_meter_inference(client):
     delta = abs(point["kw"] - prediction["expected_kw"])
     assert prediction["anomaly_score"] == round(delta, 2)
     assert prediction["is_anomaly"] == (delta > 44)
+
+
+def test_workflow_choice_and_verification(client):
+    from agents import get_run_state
+    body = {"dataset_id":"campus-demo-v1", "interval":3}
+    base = "/api/v1/analyses"
+    run_id = client.post(base, json=body).json()["id"]
+    url = base + "/" + run_id
+    workflow = client.get(url).json()["report"]["workflow"]
+    assert workflow["status"] == "PAUSED_FOR_APPROVAL"
+    assert workflow["monitoring_result"]["severity"] == "critical"
+    assert len(workflow["evidence_refs"]) == 3
+    assert get_run_state(run_id)["status"] == "NOT_FOUND"
+    decision = {"choice":"approved", "recommendation_id":"missing"}
+    assert client.put(url+"/decision", json=decision).status_code == 409
+    decision["recommendation_id"] = workflow["recommendations"][-1]["recommendation_id"]
+    saved = client.put(url+"/decision", json=decision).json()
+    result = saved["report"]["workflow"]
+    assert result["approval_decision"]["approved_recommendation_id"] == decision["recommendation_id"]
+    assert result["verification_result"]["contains_simulated_readings"] is True
+    assert result["verification_result"]["verdict"] == "RESOLVED"
+    assert len(result["later_readings"]) == 4
+    assert client.put(url+"/decision", json=decision).json() == saved
+    assert client.get(url).json() == saved
+
+    other = client.post(base, json=body, headers={"Idempotency-Key":"reject"}).json()["id"]
+    rejected = client.put(base+"/"+other+"/decision", json={"choice":"rejected"}).json()
+    assert rejected["report"]["workflow"]["verification_result"]["verdict"] == "SKIPPED"
+
+
+def test_model_unavailable_can_retry(client, monkeypatch):
+    from backend.integrations import meter
+    from subprocess import TimeoutExpired
+
+    def fail(interval):
+        raise TimeoutExpired("private details", 60)
+
+    monkeypatch.setattr(meter, "run_model", fail)
+    request = {"dataset_id": "mt156-v1", "interval": 672}
+    for _ in range(2):
+        result = client.post("/api/v1/analyses", json=request)
+        assert result.status_code == 503
+        assert result.headers["retry-after"] == "5"
+        assert "private details" not in result.text

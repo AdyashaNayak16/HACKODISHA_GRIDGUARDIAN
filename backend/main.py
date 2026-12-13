@@ -1,36 +1,41 @@
 import os
 from contextlib import asynccontextmanager
-from hmac import compare_digest
+from fastapi.exceptions import RequestValidationError
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException
-from fastapi.security import APIKeyHeader
+from fastapi import FastAPI, HTTPException
+from backend.routes import auth, buildings
+from backend.request_limits import JsonBodyLimit
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from backend.database_config import database_url
 from sqlalchemy import create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
 
 from backend.routes.api import router
-from backend.services.analysis import Conflict
+from backend.integrations.workflow import WorkflowError
+from backend.services.analysis import Conflict, ModelBusy, UnknownRun
 
-key_header = APIKeyHeader(name="X-Operator-Key", auto_error=False)
+
 
 
 def make_app():
     @asynccontextmanager
     async def lifespan(app):
         secret = os.environ.get("GRID_OPERATOR_KEY", "")
-        if len(secret) < 32 or not secret.isascii():
+        if secret and (len(secret) < 32 or not secret.isascii()):
             raise RuntimeError("Set GRID_OPERATOR_KEY to a random ASCII key of at least 32 characters")
         app.state.key = secret.encode()
-        app.state.engine = create_engine(database_url())
+        app.state.engine = create_engine(database_url(), pool_pre_ping=True, hide_parameters=True)
         try:
             yield
         finally:
             app.state.engine.dispose()
 
-    app = FastAPI(title="GridGuardian replay API", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="GridGuardian API", version="1.0.0", lifespan=lifespan,
+                  description="Sign in on /account or POST /api/v1/auth/login. The browser sends "
+                              "the session cookie automatically. X-Operator-Key is for shared demos only.")
 
     app.add_middleware(
         CORSMiddleware,
@@ -38,6 +43,7 @@ def make_app():
         allow_methods=["GET", "POST", "PUT"],
         allow_headers=["Content-Type", "X-Operator-Key", "Idempotency-Key"],
     )
+    app.add_middleware(JsonBodyLimit)
     root = Path(__file__).resolve().parents[1]
     for directory in ("css", "js"):
         app.mount(f"/{directory}", StaticFiles(directory=root / directory), name=directory)
@@ -46,17 +52,59 @@ def make_app():
     def dashboard():
         return FileResponse(root / "index.html")
 
-    def operator(key: str | None = Depends(key_header)):
-        if not key or not compare_digest(key.encode(), app.state.key):
-            raise HTTPException(401, "Operator key required")
+    @app.get("/account", include_in_schema=False)
+    def account():
+        return FileResponse(root / "account.html")
 
-    app.include_router(router, dependencies=[Depends(operator)])
+    app.include_router(auth.router, tags=["Accounts"])
+    app.include_router(buildings.router, tags=["Buildings"])
+    app.include_router(router, tags=["Datasets and analyses"])
+
+    @app.middleware("http")
+    async def account_requests(request, call_next):
+        response = None
+        if request.url.path.startswith("/api/") and request.method not in ("GET", "HEAD", "OPTIONS"):
+            origin = request.headers.get("origin")
+            demo = (request.url.path.startswith("/api/v1/analyses") and
+                    request.headers.get("X-Operator-Key") and auth.COOKIE not in request.cookies)
+            if not demo and origin and origin != str(request.base_url).rstrip("/"):
+                response = JSONResponse({"detail": "Open your account on the backend origin"}, status_code=403)
+            elif request.url.path.startswith("/api/v1/auth") and request.method == "POST":
+                if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+                    response = JSONResponse({"detail": "Expected JSON"}, status_code=415)
+        if response is None:
+            response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Content-Security-Policy"] = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    async def validation(request, exc):
+        return JSONResponse({"detail": [{"loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]}, status_code=422)
+
+    @app.exception_handler(WorkflowError)
+    async def workflow_error(request, exc):
+        return JSONResponse({"detail": "Agent workflow unavailable. Retry this request."}, status_code=503)
+
+    @app.exception_handler(ModelBusy)
+    async def model_busy(request, exc):
+        return JSONResponse({"detail": str(exc)}, status_code=503, headers={"Retry-After": "5"})
 
     @app.exception_handler(Conflict)
     async def conflict(request, exc):
         return JSONResponse({"detail": str(exc)}, status_code=409)
 
-    @app.exception_handler(KeyError)
+    @app.exception_handler(SQLAlchemyError)
+    async def database_error(request, exc):
+        return JSONResponse({"detail": "Database unavailable. Retry shortly."}, status_code=503,
+                            headers={"Retry-After": "5"})
+
+    @app.exception_handler(UnknownRun)
     async def missing(request, exc):
         return JSONResponse({"detail": "Unknown analysis"}, status_code=404)
 
@@ -66,10 +114,11 @@ def make_app():
 
     @app.get("/health/ready")
     def ready():
-        from sqlalchemy.exc import SQLAlchemyError
         try:
             with app.state.engine.connect() as db:
-                db.execute(text("SELECT run_id FROM decisions WHERE 1=0"))
+                db.execute(text("SELECT d.run_id, r.report, u.id, s.expires, b.id, p.kw, a.owner "
+                                "FROM decisions d, analysis_runs r, gg_users u, gg_sessions s, "
+                                "gg_buildings b, gg_readings p, gg_account_runs a WHERE 1=0"))
         except SQLAlchemyError:
             raise HTTPException(503, "Database unavailable or migration required")
         return {"status": "ready"}
