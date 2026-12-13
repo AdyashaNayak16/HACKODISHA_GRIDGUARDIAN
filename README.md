@@ -2,58 +2,83 @@
 
 **Building energy monitoring, forecasting and human-reviewed recommendations** · HackOdisha 6.0
 
-GridGuardian helps building operators answer three questions when electricity demand jumps. How unusual is the reading? What could explain it? Did demand return to the expected range afterward?
+A meter reads **124 kW** at 9:45 pm. Is that normal for this building? On the historical meter shown below, GridGuardian expected **62.8 kW**. It flagged the difference and asked an operator to investigate.
 
-The dashboard compares a meter reading with a forecast, shows the evidence behind an alert and asks a person to review possible responses. It saves the decision and checks the next four hours of readings. **Approval records an operator’s choice. GridGuardian never switches equipment on or off.**
+GridGuardian brings the readings, forecast, possible causes and recommended actions into one dashboard. The operator chooses how to respond. GridGuardian records the decision and checks the next four hours of readings. **The system provides advice and never controls physical equipment.**
 
-[Quick start](#quick-start) · [Demo walkthrough](#demo-walkthrough) · [Connect a building](#connect-a-building) · [Architecture](#architecture) · [API guide](backend/README.md) · [Tests](#tests)
+[Run the project](#run-the-project) · [Try the demo](#demo-walkthrough) · [Connect a building](#connect-a-building) · [Architecture](#architecture) · [Tests](#tests)
 
 ![GridGuardian dashboard showing 124.0 kW observed against 62.8 kW expected, an anomaly alert and a 24-hour forecast](docs/gridguardian-dashboard.png)
 
-*Historical replay of meter MT_156. The red marker identifies the reading scored in this run. The two lines show recorded and forecast power over the next 24 hours.*
+*MT_156 historical replay. The red marker identifies the reading under investigation. The lines compare recorded and forecast demand across 24 hours.*
 
-## Quick start
+## How the four components work together
 
-Use Git and **Python 3.13**. The repository includes a trained model and sample readings. SQLite and rule-based agent responses work locally without cloud credentials. FastAPI serves both the API and the dashboard, so the app needs no frontend build step.
+| Component | What it does in a run | Code and guide |
+| --- | --- | --- |
+| Machine learning · Member 1 | Uses seven days of MT_156 history to forecast 96 quarter-hours with XGBoost and score the selected reading. | [ML code](ML/) · [Model contract](ML/ML_README.md) |
+| AI agents · Member 2 | LangGraph checks the anomaly, collects evidence, suggests possible causes and proposes actions. It pauses for human approval before verification. | [Agents](agents/) · [Workflow guide](MEMBER2_README.md) |
+| Backend and integration · Member 3 | FastAPI authenticates users, handles meter imports, calculates personal building baselines and connects the model to the agents. SQLAlchemy saves reports and decisions in SQLite or PostgreSQL. | [Backend](backend/) · [API and database guide](backend/README.md) |
+| Frontend and visualization · Member 4 | The HTML, CSS and JavaScript dashboard displays forecasts and alerts, lets users review the evidence and records their choice. Users can reopen a saved investigation to check its outcome. | [Dashboard](index.html) · [My buildings](account.html) · [Frontend guide](frontend.md) |
 
-### Windows PowerShell
+## Run the project
+
+### 1. Get the complete source
+
+On GitHub, select the **main** branch and choose **Code → Download ZIP**. Extract the archive and open a terminal in the folder containing `index.html` and `requirements.txt`. If you already have the project, start from that folder.
+
+To use Git instead, copy this repository’s HTTPS URL from **Code → Local → HTTPS**. Replace `REPOSITORY_URL` below with the copied URL. The same commands work for the team repository and for forks that contain the integrated project on `main`.
+
+```sh
+git clone --branch main "REPOSITORY_URL" GridGuardian
+cd GridGuardian
+```
+
+### 2. Choose a mode
+
+| Mode | How to start | What you can try |
+| --- | --- | --- |
+| Browser preview | Open `index.html` in your browser, then choose **Open dashboard**. | Explore the sample week, inject an anomaly and simulate decisions. Everything stays in the browser. |
+| Full application | Follow step 3 with **Python 3.13**. | Use personal accounts, upload data, run the trained model and agent workflow, save decisions and verify results. |
+
+### 3. Start the full application
+
+Run one of the following command blocks from the project folder. The first two commands create the Python environment and install the dependencies for the model, agents and server. Alembic prepares the database. The final command starts the entire application.
+
+**Why one server?** The name `backend.main:app` tells Uvicorn where the application starts. FastAPI serves the dashboard and account page, runs the trained model on demand and calls the LangGraph agents. The browser needs no separate frontend server. The included model is ready to use. SQLite and the agents’ rule-based fallback work without cloud credentials.
+
+#### Windows PowerShell
 
 ```powershell
-git clone --branch member3/backend-integration https://github.com/P2THE28/HACKODISHA_GRIDGUARDIAN.git
-cd HACKODISHA_GRIDGUARDIAN
 py -3.13 -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
 .\.venv\Scripts\python -m alembic upgrade head
 .\.venv\Scripts\python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-<details>
-<summary>macOS and Linux</summary>
+#### macOS and Linux
 
 ```bash
-git clone --branch member3/backend-integration https://github.com/P2THE28/HACKODISHA_GRIDGUARDIAN.git
-cd HACKODISHA_GRIDGUARDIAN
 python3.13 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m alembic upgrade head
 .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-</details>
+### 4. Open the dashboard
 
-Open [GridGuardian](http://127.0.0.1:8000/) in your browser. Use [My buildings](http://127.0.0.1:8000/account) for account access, [Swagger UI](http://127.0.0.1:8000/docs) to try the API and [readiness](http://127.0.0.1:8000/health/ready) to check the database connection.
+Keep the terminal running. Open [GridGuardian](http://127.0.0.1:8000/) and choose [My buildings](http://127.0.0.1:8000/account) to create a personal account. Use the same browser and hostname throughout the demo. Press `Ctrl+C` in the terminal to stop the local server.
 
 ## Demo walkthrough
 
-**Fastest preview** — Open the dashboard while signed out, select **Inject anomaly**, then **Run analysis**. The sample week runs in the browser. Its readings, recommendations and verification illustrate the workflow without saving anything to an account.
+For the browser preview, choose **Inject anomaly** and then **Run analysis**. For a complete run through all four components, start the full application and follow the steps below.
 
-**Full workflow** — Follow these steps to use the trained model and save a report.
-
-1. Open **My buildings**, create an account and save the recovery code privately. You can use the included datasets immediately. Personal accounts do not need an operator key.
-2. Open **Dashboard**, choose **MT_156 (real model)**, enter interval `105782` and select **Run analysis**.
-3. In **Overview**, compare the measured **124.02 kW** with the expected **62.84 kW**. The absolute difference of **61.18 kW** exceeds the 44 kW threshold.
-4. Open **Alerts** and **Investigation** to review severity, evidence and possible causes. In **Actions**, approve one option or reject all. The decision is final for that run.
-5. Open **Verify** to inspect the comparison rule and later readings. Return to **My buildings → Saved analyses** to reopen the report.
+1. **Sign in.** Create an account in **My buildings** and save the recovery code privately. You can use the included datasets immediately without an operator key.
+2. **Run the model.** Open **Dashboard**, choose **MT_156 (real model)**, enter interval `105782` and select **Run analysis**.
+3. **Read the chart.** In **Overview**, compare the measured **124.02 kW** with the expected **62.84 kW**. The absolute difference of **61.18 kW** exceeds the 44 kW threshold.
+4. **Investigate the alert.** Open **Alerts** and **Investigation** to see the severity, evidence and possible causes. A meter reading alone cannot identify a faulty device.
+5. **Make a decision.** In **Actions**, approve one option or reject all. Approval starts verification. Rejection skips it. The decision is final for that run.
+6. **Check the outcome.** Open **Verify** to inspect the comparison rule and later readings. Return to **My buildings → Saved analyses** to reopen the report.
 
 | Try this data source | Interval | Expected result |
 | --- | ---: | --- |
@@ -117,18 +142,9 @@ flowchart TD
 
 FastAPI connects the forecasting code to the LangGraph workflow. The backend saves the agent output and reconstructs the approval step when a user returns. A run can wait for more readings without losing the selected recommendation. Each account has its own buildings, readings, analyses and decisions.
 
-### Project map
-
-| Component | Implementation | Documentation |
-| --- | --- | --- |
-| Machine learning | Python, pandas, XGBoost, model artifacts in [ML/](ML/) | [Model contract](ML/ML_README.md) |
-| Agent workflow | LangGraph, optional Featherless AI and deterministic fallback in [agents/](agents/) | [Agent guide](MEMBER2_README.md) |
-| Backend and storage | FastAPI, SQLAlchemy, Alembic and PostgreSQL or SQLite in [backend/](backend/) | [API and database guide](backend/README.md) |
-| Dashboard | HTML, CSS, JavaScript and SVG charts in [js/](js/) and [css/](css/) | [Frontend guide](frontend.md) |
-
 ## Configuration
 
-The quick start assumes a fresh checkout with no database or provider variables set. Keep secrets out of Git and browser code.
+The full application setup assumes a fresh checkout with no database or provider variables set. Keep secrets out of Git and browser code.
 
 | Setting | When to use it |
 | --- | --- |
@@ -136,7 +152,9 @@ The quick start assumes a fresh checkout with no database or provider variables 
 | `FEATHERLESS_API_KEY` | Optional server environment variable or local `.env` entry for remote reasoning. Leave unset to use deterministic responses. See [.env.example](.env.example) for provider settings. |
 | `GRID_OPERATOR_KEY` | Optional server environment variable for the shared demo. Use a random ASCII value of at least 32 characters. It does not grant access to personal buildings. |
 
-### API essentials
+### Developer tools
+
+Open [Swagger UI](http://127.0.0.1:8000/docs) to try requests or check [database readiness](http://127.0.0.1:8000/health/ready).
 
 The [API guide](backend/README.md#api-route-checklist) lists the 22 operations under `/api/v1`. Sign in on the same host as Swagger UI so the browser sends the session cookie.
 
@@ -152,7 +170,12 @@ Send a new `Idempotency-Key` header for each analysis. Reuse the key when retryi
 
 ## Tests
 
-Run these from the repository root in PowerShell. The first command exercises the backend and agent workflow. The second runs the dashboard in Chrome against a temporary SQLite database and requires Node.js with Playwright available.
+Run these from the project folder in PowerShell.
+
+| Check | What it covers |
+| --- | --- |
+| Python tests | Model inference, agent decisions, account isolation, CSV validation, forecasts and verification |
+| Browser test | The dashboard journey from registration and meter entry through a saved decision, verification and sign-out. This test uses a temporary SQLite database and requires Chrome, Node.js and Playwright. |
 
 ```powershell
 .\.venv\Scripts\python -m pytest -q backend/tests tests
