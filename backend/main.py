@@ -7,7 +7,7 @@ from fastapi import FastAPI, HTTPException
 from backend.routes import auth, buildings
 from backend.request_limits import JsonBodyLimit
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from backend.database_config import database_url
 from sqlalchemy import create_engine, text
@@ -17,6 +17,9 @@ from backend.routes.api import router
 from backend.integrations.workflow import WorkflowError
 from backend.services.analysis import Conflict, ModelBusy, UnknownRun
 
+PUBLIC_APP_URL = os.environ.get(
+    "PUBLIC_APP_URL", "https://hackodisha-gridguardian.onrender.com"
+).rstrip("/")
 
 
 
@@ -56,6 +59,34 @@ def make_app():
     def account():
         return FileResponse(root / "account.html")
 
+    @app.get("/og-image.png", include_in_schema=False)
+    def social_image():
+        return FileResponse(root / "docs" / "gridguardian-dashboard.png", media_type="image/png")
+
+    @app.get("/robots.txt", include_in_schema=False)
+    def robots():
+        content = (
+            "User-agent: *\n"
+            "Allow: /\n"
+            "Disallow: /account\n"
+            "Disallow: /api/\n"
+            "Disallow: /docs\n"
+            "Disallow: /redoc\n"
+            "Disallow: /openapi.json\n"
+            f"Sitemap: {PUBLIC_APP_URL}/sitemap.xml\n"
+        )
+        return Response(content, media_type="text/plain")
+
+    @app.get("/sitemap.xml", include_in_schema=False)
+    def sitemap():
+        content = (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+            f"<url><loc>{PUBLIC_APP_URL}/</loc></url>"
+            "</urlset>"
+        )
+        return Response(content, media_type="application/xml")
+
     app.include_router(auth.router, tags=["Accounts"])
     app.include_router(buildings.router, tags=["Buildings"])
     app.include_router(router, tags=["Datasets and analyses"])
@@ -75,6 +106,7 @@ def make_app():
         if response is None:
             response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Content-Security-Policy"] = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
