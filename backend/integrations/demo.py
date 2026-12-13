@@ -14,10 +14,3 @@ def reading(index):
 def model_fixture(history):
     actual = history[-1]["kwh"]
     return {"expected_kwh": 90, "actual_kwh": actual, "flagged": abs(actual - 90) >= 25}
-
-
-def graph_fixture(prediction, interval):
-    if prediction["flagged"]:
-        return {"evidence_interval": interval, "diagnosis": "Demand outside demo range. Cause unknown.",
-                "recommendation": "Review operating schedule in simulation."}
-    return {"evidence_interval": interval, "diagnosis": "Demand within demo range.", "recommendation": None}

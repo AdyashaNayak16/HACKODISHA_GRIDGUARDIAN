@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My buildings · GridGuardian</title>
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/workspace.css">
+</head>
+<body class="account-page">
+<header class="top">
+  <a class="brand logo" href="/"><i></i>GridGuardian</a>
+  <a class="btn" href="/#overview">Dashboard</a>
+  <button class="btn" id="settings" hidden>Account</button>
+  <button class="btn" id="logout" hidden>Sign out</button>
+</header>
+<main class="account-wrap">
+  <p role="status" aria-live="polite" id="notice">Checking your session…</p>
+  <section class="card access-panel" id="access" hidden>
+    <p class="eyebrow">Building workspace</p>
+    <h1 class="ph">Welcome to GridGuardian</h1>
+    <p class="sub">Sign in to track your building’s power use and review saved analyses.</p>
+    <form id="credentials">
+      <label class="field">Username<input class="btn" name="username" autocomplete="username" required minlength="3" maxlength="64" pattern="[A-Za-z0-9_.\-]+" title="3–64 letters, numbers, periods, hyphens or underscores"></label>
+      <label class="field">Password<input class="btn" name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="128"></label>
+      <p class="sub">Use at least 12 characters for your password.</p>
+      <div class="actions"><button class="btn go" value="login">Sign in</button><button class="btn" value="register">Create account</button></div>
+    </form>
+    <details><summary>Reset password with recovery code</summary>
+      <form id="recover">
+        <label class="field">Username<input class="btn" name="username" required autocomplete="username"></label>
+        <label class="field">Saved recovery code<input class="btn" name="code" type="password" required autocomplete="off"></label>
+        <label class="field">New password<input class="btn" type="password" name="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+        <button class="btn">Reset password</button>
+      </form>
+    </details>
+  </section>
+  <div id="workspace" hidden>
+    <div class="bar">
+      <div><p class="eyebrow" id="identity"></p><h1 class="ph">My buildings</h1></div>
+      <button class="btn go" id="add">+ Add building</button>
+    </div>
+    <section class="card" id="recovery-card" hidden>
+      <h2>Save your recovery code</h2>
+      <p>Store this code in a password manager. It is shown once and replaces your previous code.</p>
+      <div class="actions"><code id="recovery-value"></code><button class="btn" id="dismiss">I saved it</button></div>
+    </section>
+    <section class="card" id="security" hidden>
+      <div class="bar"><h2>Account security</h2><button class="btn" id="logout-all">Sign out everywhere</button></div>
+      <p class="sub">Changing your password signs out other sessions and generates a new recovery code.</p>
+      <form class="actions" id="change-password">
+        <label class="field">Current password<input class="btn" type="password" name="current" required minlength="12" maxlength="128" autocomplete="current-password"></label>
+        <label class="field">New password<input class="btn" type="password" name="next" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+        <button class="btn go">Change password</button>
+      </form>
+    </section>
+    <section class="card" id="new-site" hidden>
+      <h2>Connect a building</h2>
+      <p class="sub">Choose the local time zone of your meter. You can add readings from a CSV or enter them individually.</p>
+      <form class="actions" id="building">
+        <label class="field">Building name<input class="btn" name="name" maxlength="100" placeholder="College Library" required></label>
+        <label class="field">Meter time zone<input class="btn" name="timezone" placeholder="Asia/Kolkata" required></label>
+        <button class="btn go">Save building</button>
+      </form>
+    </section>
+    <section id="meter-panel" hidden>
+      <div class="bar site-bar">
+        <div class="actions">
+          <label class="field"><span>Selected building</span><select class="btn" id="my-building"></select></label>
+          <button class="btn" id="edit">Rename</button>
+        </div>
+        <a class="btn go" id="analyze" hidden>Analyze building →</a>
+      </div>
+      <form class="actions" id="rename" hidden>
+        <label class="field">New building name<input class="btn" name="name" required maxlength="100"></label>
+        <button class="btn">Save name</button>
+      </form>
+      <p id="details" class="sub"></p>
+      <div class="meter-layout">
+        <section class="card">
+          <div class="bar"><h2>Power demand</h2>
+            <div class="switch"><button id="recent" aria-pressed="true">Recent</button><button id="future" aria-pressed="false">Forecast</button></div>
+          </div>
+          <div id="power-chart" aria-live="polite"></div>
+          <p class="sub" id="quality"></p>
+          <div class="actions" id="exports">
+            <label class="field"><span>Reading range</span><select class="btn" id="range"></select></label>
+            <a id="download" class="btn" download="readings.csv">Export CSV ↓</a>
+          </div>
+        </section>
+        <section class="card">
+          <h2>Add meter readings</h2>
+          <div class="switch"><button id="csv-mode" aria-pressed="true">Upload CSV</button><button id="manual-mode" aria-pressed="false">Enter one</button></div>
+          <form id="upload">
+            <label class="field">Meter CSV<input type="file" id="file" accept=".csv,text/csv" required></label>
+            <p class="sub">Use consecutive 15-minute readings. Upload up to 10,000 rows or 1 MiB per file.</p>
+            <details><summary>CSV format</summary>
+              <p>Use kw for average power or kwh for interval energy. Cumulative meter totals need conversion first.</p>
+              <pre>timestamp,kw
+2026-01-01T00:00:00,42
+2026-01-01T00:15:00,44</pre>
+            </details>
+            <p id="sample" role="status"></p>
+            <div class="actions"><button class="btn" id="preview">Preview upload</button><button class="btn go" type="button" id="save" disabled>Save readings</button></div>
+          </form>
+          <form id="manual" hidden>
+            <label class="field">Interval start (meter time)<input type="datetime-local" class="btn" name="time" step="900" required></label>
+            <label class="field">Average power (kW)<input class="btn" name="kw" type="number" step="any" min="0" max="1000000000" required></label>
+            <button class="btn go">Save reading</button>
+          </form>
+          <p id="next-time" class="sub"></p>
+        </section>
+      </div>
+    </section>
+    <section class="card history-card">
+      <div class="bar"><h2>Saved analyses</h2><select class="btn" id="filter" aria-label="Filter analyses by dataset"></select></div>
+      <ul id="history"></ul>
+      <div id="paging" class="actions"><button class="btn" id="prev">Previous</button><span id="page"></span><button class="btn" id="next">Next</button></div>
+    </section>
+  </div>
+</main>
+<script src="/js/account.js"></script>
+</body></html>

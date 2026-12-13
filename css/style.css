@@ -64,7 +64,7 @@ svg.ch{width:100%;height:auto;display:block}
 .big{font:700 28px Unbounded,sans-serif;margin:6px 0 0}
 .tl{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--line)}
 .tl li{position:relative;margin-bottom:14px}
-.tl li::before{content:"";position:absolute;left:-25px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.tl > li::before{content:"";position:absolute;left:-25px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
 .tl b{color:var(--cyan)}.tl ul{margin:4px 0 0;padding-left:18px;color:var(--mute);font-size:14px}
 .rec{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
 .rec .row{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
@@ -130,4 +130,51 @@ h1 em{font:italic 400 1.14em/1 "Instrument Serif",Georgia,serif;letter-spacing:-
 input.btn{width:150px;min-width:0;color:inherit}input.btn[type=number]{width:96px}
 .err{color:var(--red);margin:0 0 12px;font-weight:500}.err:empty{display:none}
 #hero>.lede{z-index:2;margin:18px 0 0;max-width:46ch;color:var(--mute);font:300 clamp(15px,1.6vw,19px)/1.5 Sora,sans-serif}
-@media(max-width:600px){.top>.btn{flex:1 1 100%}input.btn,input.btn[type=number]{width:auto}}
+
+
+/* Keep control labels visible after a value has been entered. */
+.top { align-items: end; }
+.brand { align-self: center; }
+.field { display: grid; gap: 3px; min-width: 0; }
+.field > span { font-size: 13px; line-height: 1.35; color: var(--mute); }
+.field:has([hidden]) { display: none; }
+.field .btn { min-height: 40px; font: inherit; }
+.top > .btn { min-height: 40px; }
+.page > .sub { margin-bottom: 20px; }
+.sub, .leg, .kpi span { font-size: 14px; }
+.sub, .tl { line-height: 1.55; }
+.tl > li { padding-left: 2px; max-width: 72ch; }
+.tl ul li { margin-bottom: 4px; }
+.kpi { justify-content: space-between; font-variant-numeric: tabular-nums; }
+.card h3 { margin-bottom: 8px; }
+.status { margin: 8px 0 16px; }
+.err { overflow-wrap: anywhere; }
+@media (max-width: 860px) {
+  .top { position: relative; }
+  .top .brand { width: 100%; }
+}
+@media (max-width: 600px) {
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .top .brand, .field:has(#ds) { grid-column: 1 / -1; }
+  .field input.btn, .field select.btn { width: 100%; }
+  .top > .btn { white-space: normal; }
+  #run { grid-column: 1 / -1; }
+  .card { padding: 16px; }
+  .kpi { padding: 12px; }
+  nav a { min-width: 0; padding-inline: 3px; }
+}
+
+.account-page { overflow: auto; }
+.account-page .top { align-items: center; }
+.account-page a, .top a { color: var(--text); text-decoration: none; }
+.account-page .brand { width: auto; }
+.account-wrap { max-width: 760px; padding: 32px 18px 80px; margin: auto; }
+.account-wrap .card { margin: 18px 0; }
+.account-wrap .field { margin: 14px 0; }
+.account-wrap input.btn, .account-wrap select { width: 100%; }
+.account-wrap form { margin: 12px 0; }
+.account-wrap details, .account-wrap #sample { margin: 12px 0; }
+.account-wrap #history a { color: var(--cyan); text-decoration: underline; }
+.account-wrap #power-chart svg { display: block; width: 100%; max-height: 140px; }
+.account-wrap #analyze { display: inline-block; color: var(--bg); }
+.account-wrap pre { overflow: auto; }
